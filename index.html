@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Гараж Мастер — Merge</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;
+      user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  html, body { height:100%; overscroll-behavior:none; }
+  body {
+    font-family:'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(180deg,#2b2f36 0%, #1d2126 100%);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    color:#f0e6d2; overflow-x:hidden;
+  }
+  #menu {
+    position:fixed; inset:0; z-index:500;
+    background:linear-gradient(180deg,#1a1d24 0%, #262b34 55%, #1d2126 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition:opacity .5s, visibility .5s;
+  }
+  #menu.hidden { opacity:0; visibility:hidden; }
+  .menu-logo {
+    font-size:min(52px,11vw); font-weight:900; letter-spacing:4px;
+    background:linear-gradient(180deg,#ffcc44,#ff7b00);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin-bottom:4px;
+  }
+  .menu-sub { color:#8892a0; letter-spacing:5px; font-size:12px; margin-bottom:26px; }
+  #car-stage {
+    position:relative; width:min(560px,94vw); height:min(240px,38vh);
+    margin-bottom:34px; border-radius:16px;
+    background:radial-gradient(ellipse at 50% 85%, #3a4250, #1a1e26 75%);
+    border:1px solid #3d4654; overflow:hidden;
+    box-shadow:inset 0 -20px 40px rgba(0,0,0,.5);
+  }
+  .stage-floor {
+    position:absolute; bottom:0; width:100%; height:28%;
+    background:repeating-linear-gradient(45deg,#2c313a 0 16px,#323842 16px 32px);
+  }
+  .stage-floor::before {
+    content:''; position:absolute; top:0; left:0; width:100%; height:3px;
+    background:repeating-linear-gradient(90deg,#ffcc44 0 30px, transparent 30px 60px); opacity:.5;
+  }
+  .car-slot { position:absolute; bottom:14%; text-align:center; }
+  .car-slot svg { filter:drop-shadow(0 8px 10px rgba(0,0,0,.6)); }
+  .car-name { font-size:10px; color:#8892a0; letter-spacing:1px; margin-top:4px; font-weight:700; }
+  .slot1 { left:5%; width:26%; }
+  .slot2 { left:50%; transform:translateX(-50%); width:30%; }
+  .slot3 { right:4%; width:28%; }
+  .car-slot svg { animation:carFloat 3s ease-in-out infinite; }
+  .slot2 svg { animation-delay:.8s; } .slot3 svg { animation-delay:1.5s; }
+  @keyframes carFloat { 50% { transform:translateY(-6px); } }
+  .headlights { animation:lights 4s ease-in-out infinite; }
+  @keyframes lights { 0%,100%{opacity:.4} 50%{opacity:.9} }
+  #start-btn {
+    background:linear-gradient(180deg,#ffb733,#e88f00); color:#2b1a00;
+    border:none; border-radius:14px; padding:18px 70px;
+    font-size:24px; font-weight:900; letter-spacing:3px; cursor:pointer;
+    box-shadow:0 5px 0 #9c6300, 0 0 40px #ff7b0044; animation:btnPulse 2s infinite;
+  }
+  #start-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #9c6300; }
+  @keyframes btnPulse { 50% { box-shadow:0 5px 0 #9c6300, 0 0 60px #ff7b0088; } }
+  .menu-hint { margin-top:16px; color:#667; font-size:12px; }
+
+  header {
+    width:100%; max-width:500px; padding:10px 16px;
+    display:flex; justify-content:space-between; align-items:center;
+    background:linear-gradient(180deg,#3a3f47,#2a2e34);
+    border-bottom:3px solid #f5a623;
+  }
+  .logo { font-size:19px; font-weight:800; }
+  .logo span { color:#f5a623; }
+  #sound-btn { background:none; border:none; font-size:20px; cursor:pointer; margin-right:10px; }
+  .header-right { display:flex; align-items:center; }
+  .money {
+    background:#1a1d21; border:2px solid #f5a623; border-radius:20px;
+    padding:5px 14px; font-weight:700; font-size:15px; color:#ffd97a; transition:transform .15s;
+  }
+  .money.bump { transform:scale(1.2); }
+  #level-box { width:100%; max-width:500px; padding:12px 14px 0; }
+  #level-card {
+    background:linear-gradient(180deg,#3a3f47,#2a2e34);
+    border:2px solid #666; border-radius:14px; padding:10px 14px;
+    display:flex; align-items:center; gap:12px;
+  }
+  #piggy { font-size:30px; }
+  #piggy.shake { animation:pigShake .5s; }
+  @keyframes pigShake {
+    0%,100%{transform:rotate(0)} 25%{transform:rotate(-12deg)} 50%{transform:rotate(12deg)} 75%{transform:rotate(-8deg)}
+  }
+  #lvl-info { flex:1; }
+  #lvl-title { font-weight:800; font-size:14px; color:#ffd97a; margin-bottom:5px; }
+  #pig-bar-wrap { height:14px; background:#111; border-radius:7px; overflow:hidden; border:1px solid #555; }
+  #pig-bar { height:100%; width:0%; background:linear-gradient(90deg,#59c26a,#8fe06a); transition:width .3s; }
+  #board-wrap { width:100%; max-width:500px; padding:12px 14px; }
+  #board {
+    display:grid; grid-template-columns:repeat(5,1fr); gap:6px;
+    background:repeating-linear-gradient(45deg,#3d4148 0 14px,#42464d 14px 28px);
+    border:3px solid #f5a623; border-radius:14px; padding:8px;
+    box-shadow:inset 0 0 30px rgba(0,0,0,.5), 0 6px 18px rgba(0,0,0,.5);
+    touch-action:none;
+  }
+  #board.shake { animation:shake .4s; }
+  @keyframes shake {
+    0%,100%{transform:translate(0,0)} 20%{transform:translate(-5px,3px)}
+    40%{transform:translate(5px,-3px)} 60%{transform:translate(-4px,-2px)} 80%{transform:translate(4px,2px)}
+  }
+  .cell {
+    aspect-ratio:1; background:rgba(0,0,0,.28); border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    position:relative; cursor:grab;
+  }
+  .cell .item {
+    position:absolute; inset:3px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; border-radius:10px;
+  }
+  .cell .item svg { width:70%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .cell .item small { font-size:8px; margin-top:2px; color:#fff; text-shadow:0 1px 2px #000; text-align:center; }
+  .cell .item.drag {
+    position:fixed; z-index:100; pointer-events:none;
+    transform:scale(1.2); opacity:.9; width:56px !important; height:56px !important;
+    background:#2a2e34; border-radius:10px;
+  }
+  .cell.hl { outline:3px dashed #ffd97a; outline-offset:-3px; background:rgba(255,217,122,.15); }
+  /* свечение редких предметов (уровни 11+) */
+  .r11 { background:radial-gradient(circle,#4a3a10,#2e2408); box-shadow:0 0 10px #f5a62355; }
+  .r13 { background:radial-gradient(circle,#5a3d00,#3a2800); box-shadow:0 0 12px #f5a62388; }
+  .r15 { background:radial-gradient(circle,#6b4d00,#452f00); box-shadow:0 0 16px #ffd97aaa; }
+  .r17 { background:radial-gradient(circle,#7a5a00,#523a00); box-shadow:0 0 20px #ffcc44bb; animation:pulse 1.8s infinite; }
+  .r18 { background:radial-gradient(circle,#8a6200,#5e4200); box-shadow:0 0 26px #ffcc44dd; animation:pulse 1.4s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 36px #ffcc44ee; } }
+  .item.merged { animation:mergePop .45s cubic-bezier(.2,2.4,.4,1); }
+  @keyframes mergePop { 0%{transform:scale(.3) rotate(-20deg); opacity:0} 60%{transform:scale(1.35) rotate(8deg)} 100%{transform:scale(1)} }
+  .spark { position:absolute; width:8px; height:8px; border-radius:50%; pointer-events:none; z-index:50; }
+  .flash {
+    position:fixed; border-radius:50%; pointer-events:none; z-index:55;
+    background:radial-gradient(circle,#fff9e0 0%, #ffd97a55 40%, transparent 70%);
+    animation:flashAnim .4s ease-out forwards;
+  }
+  @keyframes flashAnim { from{transform:scale(.2); opacity:1} to{transform:scale(2.6); opacity:0} }
+  .ring {
+    position:fixed; border-radius:50%; pointer-events:none; z-index:54;
+    border:3px solid #ffd97a; animation:ringAnim .5s ease-out forwards;
+  }
+  @keyframes ringAnim { from{transform:scale(.3); opacity:.9} to{transform:scale(2); opacity:0} }
+  .float-money {
+    position:fixed; font-weight:900; font-size:16px; color:#ffd97a;
+    text-shadow:0 2px 4px #000; pointer-events:none; z-index:60;
+    animation:floatUp 1.2s ease-out forwards;
+  }
+  @keyframes floatUp { to { transform:translateY(-50px); opacity:0; } }
+  .item.spawned { animation:spawnDrop .3s ease-out; }
+  @keyframes spawnDrop { from{transform:translateY(-20px) scale(.5); opacity:0} }
+  #levelup {
+    position:fixed; top:35%; left:50%; transform:translate(-50%,-50%) scale(0);
+    background:linear-gradient(180deg,#ffb733,#e88f00); color:#2b1a00;
+    border-radius:18px; padding:24px 40px; text-align:center; z-index:300;
+    font-weight:900; box-shadow:0 0 50px #ffcc44; transition:transform .4s cubic-bezier(.2,2,.4,1);
+    pointer-events:none;
+  }
+  #levelup.show { transform:translate(-50%,-50%) scale(1); }
+  #levelup h2 { font-size:26px; } #levelup p { font-size:14px; margin-top:6px; }
+  #bottom { width:100%; max-width:500px; padding:0 14px 20px; display:flex; flex-direction:column; gap:10px; }
+  #generator {
+    display:flex; align-items:center; gap:12px;
+    background:linear-gradient(180deg,#3a3f47,#2a2e34);
+    border:2px solid #666; border-radius:14px; padding:12px;
+  }
+  #gen-bar-wrap { flex:1; height:16px; background:#111; border-radius:8px; overflow:hidden; border:1px solid #555; }
+  #gen-bar { height:100%; width:0%; background:linear-gradient(90deg,#f5a623,#ffd97a); transition:width .2s linear; }
+  #spawn-btn {
+    background:linear-gradient(180deg,#ffb733,#e88f00); color:#2b1a00;
+    border:none; border-radius:10px; padding:12px 16px;
+    font-size:15px; font-weight:800; cursor:pointer; box-shadow:0 3px 0 #9c6300;
+  }
+  #spawn-btn:active { transform:translateY(2px); box-shadow:0 1px 0 #9c6300; }
+  .row { display:flex; gap:10px; }
+  .btn {
+    flex:1; background:linear-gradient(180deg,#4a90d9,#2d6cb5); color:#fff;
+    border:none; border-radius:10px; padding:12px; font-weight:700; cursor:pointer;
+    box-shadow:0 3px 0 #1c4a80; font-size:13px;
+  }
+  .btn.video { background:linear-gradient(180deg,#59c26a,#2f9c40); box-shadow:0 3px 0 #1f6b2b; }
+  #popup {
+    position:fixed; inset:0; background:rgba(0,0,0,.7); display:none;
+    align-items:center; justify-content:center; z-index:200;
+  }
+  #popup .card {
+    background:linear-gradient(180deg,#3a3f47,#24282d);
+    border:3px solid #f5a623; border-radius:16px; padding:26px;
+    text-align:center; max-width:320px; animation:pop .25s;
+  }
+  @keyframes pop { from { transform:scale(.7); opacity:0; } }
+  #popup h2 { color:#ffd97a; margin-bottom:8px; }
+  #popup p { margin-bottom:16px; font-size:14px; color:#ccc; }
+  #popup button {
+    background:linear-gradient(180deg,#ffb733,#e88f00); border:none; color:#2b1a00;
+    padding:10px 26px; border-radius:10px; font-weight:800; cursor:pointer; font-size:15px;
+  }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <div class="menu-logo">Гараж Мастер</div>
+  <div class="menu-sub">СЛИВАЙ • ЗАРАБАТЫВАЙ • СТРОЙ ИМПЕРИЮ</div>
+  <div id="car-stage">
+    <div class="stage-floor"></div>
+    <div class="car-slot slot1">
+      <svg viewBox="0 0 120 60" width="100%">
+        <ellipse cx="60" cy="54" rx="48" ry="4" fill="#000" opacity=".4"/>
+        <rect x="30" y="30" width="50" height="10" rx="4" fill="#d32f2f"/>
+        <path d="M30 32 L14 38 L14 44 L34 44 Z" fill="#b71c1c"/>
+        <rect x="78" y="26" width="16" height="14" rx="3" fill="#d32f2f"/>
+        <rect x="92" y="20" width="16" height="5" rx="2" fill="#c62828" transform="rotate(8 100 22)"/>
+        <rect x="20" y="24" width="6" height="20" rx="2" fill="#f5a623" transform="rotate(-15 23 34)"/>
+        <circle cx="26" cy="46" r="11" fill="#111"/><circle cx="26" cy="46" r="5" fill="#444"/>
+        <circle cx="96" cy="44" r="13" fill="#111"/><circle cx="96" cy="44" r="6" fill="#444"/>
+        <rect x="52" y="22" width="18" height="9" rx="3" fill="#d32f2f"/>
+        <circle cx="61" cy="24" r="5" fill="#263238" stroke="#90a4ae"/>
+      </svg>
+      <div class="car-name">F-1 «МОЛНИЯ»</div>
+    </div>
+    <div class="car-slot slot2">
+      <svg viewBox="0 0 140 66" width="100%">
+        <ellipse cx="70" cy="60" rx="56" ry="4" fill="#000" opacity=".4"/>
+        <path d="M20 44 L20 32 Q20 26 30 25 L44 15 Q47 12 54 12 L96 12 Q102 12 106 17 L114 25 Q124 26 124 32 L124 44 Q124 48 118 48 L26 48 Q20 48 20 44 Z" fill="#2e3b4e"/>
+        <path d="M46 16 L56 16 L56 25 L40 25 Z" fill="#9fc6e8"/>
+        <path d="M60 14 L92 14 L96 25 L60 25 Z" fill="#9fc6e8"/>
+        <rect x="20" y="36" width="104" height="5" fill="#1c2733"/>
+        <circle cx="72" cy="30" r="8" fill="none" stroke="#cfd8dc" stroke-width="2.5"/>
+        <path d="M72 23 L72 37 M66 27 L78 33 M78 27 L66 33" stroke="#cfd8dc" stroke-width="1.4"/>
+        <circle cx="38" cy="48" r="12" fill="#111"/><circle cx="38" cy="48" r="5.5" fill="#555" stroke="#888"/>
+        <circle cx="106" cy="48" r="12" fill="#111"/><circle cx="106" cy="48" r="5.5" fill="#555" stroke="#888"/>
+        <rect x="14" y="34" width="8" height="5" rx="2" fill="#fff59d" class="headlights"/>
+        <rect x="122" y="34" width="8" height="5" rx="2" fill="#ff8a80" class="headlights"/>
+        <rect x="18" y="12" width="26" height="4" rx="2" fill="#37474f"/>
+      </svg>
+      <div class="car-name">SUV «ГЕНЕРАЛ»</div>
+    </div>
+    <div class="car-slot slot3">
+      <svg viewBox="0 0 130 66" width="100%">
+        <ellipse cx="65" cy="60" rx="52" ry="4" fill="#000" opacity=".4"/>
+        <rect x="8" y="14" width="42" height="30" rx="4" fill="#c62828"/>
+        <rect x="12" y="18" width="30" height="14" rx="2" fill="#9fc6e8"/>
+        <rect x="12" y="35" width="34" height="5" fill="#8e0000"/>
+        <circle cx="68" cy="22" r="7" fill="#4fc3f7"/>
+        <path d="M68 16 L68 28 M62 20 L74 24" stroke="#0d47a1" stroke-width="1.5"/>
+        <rect x="78" y="24" width="44" height="24" rx="3" fill="#b71c1c"/>
+        <rect x="82" y="28" width="36" height="12" rx="2" fill="#7f0000"/>
+        <rect x="84" y="30" width="32" height="3" fill="#ffb74d"/>
+        <rect x="4" y="40" width="10" height="6" rx="2" fill="#fff9c4" class="headlights"/>
+        <circle cx="20" cy="50" r="11" fill="#111"/><circle cx="20" cy="50" r="5" fill="#555" stroke="#888"/>
+        <circle cx="52" cy="50" r="11" fill="#111"/><circle cx="52" cy="50" r="5" fill="#555" stroke="#888"/>
+        <circle cx="104" cy="52" r="11" fill="#111"/><circle cx="104" cy="52" r="5" fill="#555" stroke="#888"/>
+        <rect x="78" y="14" width="40" height="6" rx="2" fill="#37474f"/>
+        <rect x="92" y="6" width="6" height="10" fill="#78909c"/>
+      </svg>
+      <div class="car-name">БОСС «ПРИМА»</div>
+    </div>
+  </div>
+  <button id="start-btn">СТАРТ</button>
+  <div class="menu-hint">🔊 Включите звук для полного погружения</div>
+</div>
+
+<header>
+  <div class="logo">🔧 Гараж <span>Мастер</span></div>
+  <div class="header-right">
+    <button id="sound-btn">🔊</button>
+    <div class="money" id="money-box">💰 <span id="money">0</span></div>
+  </div>
+</header>
+
+<div id="level-box">
+  <div id="level-card">
+    <div id="piggy">🐷</div>
+    <div id="lvl-info">
+      <div id="lvl-title">Уровень 1 — Новичок гаража</div>
+      <div id="pig-bar-wrap"><div id="pig-bar"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="board-wrap"><div id="board"></div></div>
+
+<div id="bottom">
+  <div id="generator">
+    <div>📦</div>
+    <div id="gen-bar-wrap"><div id="gen-bar"></div></div>
+    <button id="spawn-btn">Выдать</button>
+  </div>
+  <div class="row">
+    <button class="btn video" id="bonus-btn">📺 Реклама: +3 детали</button>
+    <button class="btn" id="sell-btn">♻️ Продать всё 1 ур.</button>
+  </div>
+</div>
+
+<div id="levelup"><h2 id="lu-title"></h2><p id="lu-text"></p></div>
+
+<div id="popup"><div class="card">
+  <h2 id="pop-title"></h2>
+  <p id="pop-text"></p>
+  <button onclick="closePopup()">Отлично!</button>
+</div></div>
+
+<script>
+/* ================================================================
+   SVG-ИКОНКИ
+================================================================ */
+function icon(inner, bg){
+  return '<svg viewBox="0 0 60 60"><rect width="60" height="60" rx="12" fill="'+bg+'"/>'+inner+'</svg>';
+}
+const BG = '#3d4654';
+const P = {
+  /* 0 */ nut: icon('<path d="M30 12 L45 21 L45 39 L30 48 L15 39 L15 21 Z" fill="#8a97a5"/><path d="M30 12 L45 21 L30 30 L15 21 Z" fill="#aeb9c4"/><circle cx="30" cy="30" r="8" fill="#3d4654"/>',BG),
+  /* 1 */ oilfilter: icon('<rect x="18" y="14" width="24" height="30" rx="5" fill="#e65100"/><rect x="18" y="20" width="24" height="6" fill="#bf360c"/><rect x="18" y="14" width="24" height="6" rx="3" fill="#ff8f3c"/><rect x="18" y="40" width="24" height="4" fill="#bf360c"/><circle cx="30" cy="32" r="4" fill="#fff3e0"/>',BG),
+  /* 2 */ flush: icon('<path d="M24 10 L36 10 L36 18 L40 24 L40 48 Q40 52 36 52 L24 52 Q20 52 20 48 L20 24 L24 18 Z" fill="#4fc3f7"/><rect x="24" y="8" width="12" height="4" rx="2" fill="#0277bd"/><rect x="22" y="30" width="16" height="12" rx="2" fill="#fff" opacity=".85"/><text x="30" y="40" font-size="9" text-anchor="middle" fill="#0277bd" font-weight="bold"> промыв.</text><rect x="22" y="26" width="16" height="3" fill="#0277bd"/>',BG),
+  /* 3 */ plugs: icon('<rect x="12" y="22" width="10" height="20" rx="2" fill="#eceff1"/><rect x="14" y="42" width="6" height="8" fill="#90a4ae"/><rect x="15" y="50" width="4" height="4" fill="#607d8b"/><rect x="14" y="14" width="6" height="8" rx="2" fill="#546e7a"/><rect x="38" y="22" width="10" height="20" rx="2" fill="#eceff1"/><rect x="40" y="42" width="6" height="8" fill="#90a4ae"/><rect x="41" y="50" width="4" height="4" fill="#607d8b"/><rect x="40" y="14" width="6" height="8" rx="2" fill="#546e7a"/>',BG),
+  /* 4 */ wires: icon('<path d="M12 40 Q20 18 30 34 Q40 50 48 24" stroke="#f44336" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M12 48 Q22 30 32 42 Q42 54 48 36" stroke="#4fc3f7" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="12" cy="40" r="4" fill="#c62828"/><circle cx="12" cy="48" r="4" fill="#0277bd"/><circle cx="48" cy="24" r="4" fill="#ffcdd2"/><circle cx="48" cy="36" r="4" fill="#b3e5fc"/>',BG),
+  /* 5 */ canister: icon('<path d="M14 20 L26 12 L46 12 L46 50 L14 50 Z" fill="#f9a825"/><rect x="26" y="12" width="6" height="8" fill="#c77800"/><rect x="34" y="8" width="8" height="6" rx="2" fill="#c77800"/><rect x="18" y="26" width="24" height="14" rx="2" fill="#fff" opacity=".85"/><text x="30" y="37" font-size="10" text-anchor="middle" fill="#c77800" font-weight="bold">OIL</text>',BG),
+  /* 6 */ gasket: icon('<circle cx="30" cy="30" r="18" fill="none" stroke="#c8a415" stroke-width="7"/><circle cx="30" cy="30" r="9" fill="none" stroke="#c8a415" stroke-width="5"/><circle cx="30" cy="12" r="2.5" fill="#6d4c41"/><circle cx="30" cy="48" r="2.5" fill="#6d4c41"/><circle cx="12" cy="30" r="2.5" fill="#6d4c41"/><circle cx="48" cy="30" r="2.5" fill="#6d4c41"/>',BG),
+  /* 7 */ brakecyl: icon('<rect x="12" y="24" width="30" height="14" rx="4" fill="#78909c"/><circle cx="44" cy="31" r="7" fill="#546e7a"/><rect x="14" y="38" width="6" height="12" rx="2" fill="#546e7a"/><rect x="26" y="38" width="6" height="12" rx="2" fill="#546e7a"/><rect x="8" y="27" width="6" height="8" rx="2" fill="#c03028"/>',BG),
+  /* 8 */ brakefluid: icon('<rect x="20" y="16" width="20" height="34" rx="4" fill="#ffb300"/><rect x="20" y="12" width="10" height="6" rx="2" fill="#c77800"/><rect x="24" y="26" width="12" height="14" rx="2" fill="#fff" opacity=".9"/><text x="30" y="37" font-size="8" text-anchor="middle" fill="#c77800" font-weight="bold">DOT4</text>',BG),
+  /* 9 */ pads: icon('<rect x="10" y="16" width="26" height="12" rx="3" fill="#5d4037"/><rect x="12" y="18" width="22" height="5" rx="2" fill="#8d6e63"/><rect x="24" y="32" width="26" height="12" rx="3" fill="#5d4037"/><rect x="26" y="34" width="22" height="5" rx="2" fill="#8d6e63"/><path d="M36 22 L48 28" stroke="#c03028" stroke-width="3"/>',BG),
+  /* 10 */ spare: icon('<circle cx="30" cy="30" r="19" fill="#263238"/><circle cx="30" cy="30" r="13" fill="#37474f"/><circle cx="30" cy="30" r="7" fill="#90a4ae"/><circle cx="30" cy="30" r="3" fill="#546e7a"/><circle cx="30" cy="19" r="2" fill="#78909c"/><circle cx="30" cy="41" r="2" fill="#78909c"/><circle cx="19" cy="30" r="2" fill="#78909c"/><circle cx="41" cy="30" r="2" fill="#78909c"/>',BG),
+  /* 11 */ ratchet: icon('<rect x="14" y="28" width="30" height="6" rx="3" fill="#c03028"/><circle cx="46" cy="31" r="9" fill="#546e7a"/><circle cx="46" cy="31" r="4" fill="#263238"/><rect x="14" y="26" width="6" height="10" rx="2" fill="#ef5350"/>',BG),
+  /* 12 */ piston: icon('<rect x="18" y="14" width="24" height="20" rx="4" fill="#b0bec5"/><rect x="18" y="30" width="24" height="4" fill="#78909c"/><rect x="18" y="36" width="24" height="4" fill="#78909c"/><rect x="26" y="40" width="8" height="12" rx="2" fill="#90a4ae"/><circle cx="30" cy="20" r="4" fill="#546e7a"/>',BG),
+  /* 13 */ crank: icon('<rect x="10" y="26" width="40" height="8" rx="4" fill="#90a4ae"/><circle cx="14" cy="30" r="7" fill="#607d8b"/><circle cx="30" cy="22" r="7" fill="#607d8b"/><circle cx="46" cy="30" r="7" fill="#607d8b"/><circle cx="30" cy="38" r="5" fill="#b0bec5"/>',BG),
+  /* 14 */ block: icon('<rect x="12" y="18" width="36" height="24" rx="4" fill="#78909c"/><rect x="12" y="14" width="36" height="8" rx="3" fill="#90a4ae"/><circle cx="21" cy="30" r="6" fill="#37474f"/><circle cx="30" cy="30" r="6" fill="#37474f"/><circle cx="39" cy="30" r="6" fill="#37474f"/><rect x="12" y="40" width="36" height="4" fill="#546e7a"/>',BG),
+  /* 15 */ head: icon('<rect x="14" y="20" width="32" height="20" rx="3" fill="#a1887f"/><circle cx="22" cy="28" r="4" fill="#5d4037"/><circle cx="30" cy="28" r="4" fill="#5d4037"/><circle cx="38" cy="28" r="4" fill="#5d4037"/><rect x="20" y="12" width="4" height="10" fill="#8d6e63"/><rect x="28" y="12" width="4" height="10" fill="#8d6e63"/><rect x="36" y="12" width="4" height="10" fill="#8d6e63"/><rect x="14" y="38" width="32" height="4" fill="#6d4c41"/>',BG),
+  /* 16 */ v8: icon('<rect x="14" y="22" width="32" height="20" rx="4" fill="#8a97a5"/><rect x="18" y="14" width="24" height="10" rx="3" fill="#c03028"/><circle cx="24" cy="19" r="2" fill="#ffd97a"/><circle cx="36" cy="19" r="2" fill="#ffd97a"/><rect x="8" y="26" width="8" height="4" rx="2" fill="#607d8b"/><rect x="44" y="26" width="8" height="4" rx="2" fill="#607d8b"/><circle cx="30" cy="44" r="5" fill="#546e7a"/><rect x="12" y="44" width="36" height="3" fill="#546e7a"/>',BG),
+  /* 17 */ v12: icon('<rect x="12" y="20" width="36" height="22" rx="4" fill="#e8b53a"/><rect x="16" y="12" width="28" height="10" rx="3" fill="#c69a24"/><circle cx="23" cy="17" r="2" fill="#fff3c4"/><circle cx="30" cy="17" r="2" fill="#fff3c4"/><circle cx="37" cy="17" r="2" fill="#fff3c4"/><rect x="6" y="24" width="8" height="4" rx="2" fill="#a1781a"/><rect x="46" y="24" width="8" height="4" rx="2" fill="#a1781a"/><circle cx="30" cy="44" r="5" fill="#a1781a"/><path d="M20 46 Q30 52 40 46" stroke="#ffd97a" stroke-width="2" fill="none"/>',BG),
+};
+const T = {
+  screwdriver: icon('<rect x="26" y="8" width="8" height="16" rx="3" fill="#c03028"/><rect x="28" y="24" width="4" height="22" fill="#b0bec5"/><rect x="27" y="44" width="6" height="8" fill="#78909c"/>',BG),
+  hammer:  icon('<rect x="16" y="14" width="28" height="10" rx="3" fill="#78909c"/><rect x="16" y="14" width="10" height="14" rx="3" fill="#90a4ae"/><rect x="27" y="24" width="6" height="26" rx="3" fill="#8d6e63"/>',BG),
+  wrench:  icon('<path d="M20 10 L30 10 L30 20 L34 24 L34 44 L26 44 L26 24 L20 20 Z" fill="#90a4ae"/><circle cx="25" cy="14" r="4" fill="#3d4654"/>',BG),
+  toolkit: icon('<rect x="10" y="22" width="40" height="22" rx="4" fill="#c03028"/><rect x="10" y="30" width="40" height="5" fill="#8e0000"/><path d="M24 22 Q30 12 36 22" stroke="#ef5350" stroke-width="4" fill="none"/><rect x="26" y="26" width="8" height="4" rx="2" fill="#ffd97a"/>',BG),
+  impact:  icon('<rect x="16" y="18" width="22" height="14" rx="4" fill="#c03028"/><rect x="38" y="22" width="12" height="6" rx="2" fill="#90a4ae"/><rect x="20" y="32" width="8" height="12" rx="2" fill="#8e0000"/><rect x="42" y="14" width="4" height="6" fill="#ffd97a"/>',BG),
+  stand:   icon('<rect x="14" y="24" width="32" height="16" rx="3" fill="#8a97a5"/><rect x="18" y="14" width="24" height="8" rx="3" fill="#c03028"/><rect x="24" y="40" width="4" height="12" fill="#546e7a"/><rect x="32" y="40" width="4" height="12" fill="#546e7a"/><rect x="18" y="50" width="24" height="4" rx="2" fill="#546e7a"/>',BG),
+  diag:    icon('<rect x="10" y="14" width="40" height="26" rx="4" fill="#263238"/><rect x="14" y="18" width="32" height="18" rx="2" fill="#4fc3f7" opacity=".85"/><path d="M24 27 L30 21 L36 33" stroke="#fff" stroke-width="2.5" fill="none"/><rect x="24" y="40" width="12" height="4" fill="#546e7a"/><rect x="20" y="44" width="20" height="4" rx="2" fill="#78909c"/>',BG),
+  robot:   icon('<rect x="20" y="16" width="20" height="16" rx="4" fill="#90a4ae"/><circle cx="26" cy="24" r="3" fill="#4fc3f7"/><circle cx="34" cy="24" r="3" fill="#4fc3f7"/><rect x="24" y="10" width="4" height="6" fill="#546e7a"/><circle cx="26" cy="10" r="2.5" fill="#ef5350"/><rect x="12" y="22" width="8" height="5" rx="2" fill="#78909c"/><rect x="40" y="22" width="8" height="5" rx="2" fill="#78909c"/><rect x="22" y="32" width="6" height="14" rx="2" fill="#78909c"/><rect x="32" y="32" width="6" height="14" rx="2" fill="#78909c"/><path d="M40 34 L46 42 L44 46" stroke="#ffd97a" stroke-width="3" fill="none"/>',BG),
+};
+
+/* ============ ЦЕПОЧКА «ЗАПЧАСТИ»: 18 УРОВНЕЙ ============ */
+const CHAINS = {
+  parts: [
+    {i:P.nut,       n:"Гайка",                  v:5},
+    {i:P.oilfilter, n:"Масляный фильтр",        v:12},
+    {i:P.flush,     n:"Промывка ДВС",           v:25},
+    {i:P.plugs,     n:"Свечи зажигания",        v:50},
+    {i:P.wires,     n:"Бронепровода",           v:100},
+    {i:P.canister,  n:"Канистра масла",         v:200},
+    {i:P.gasket,    n:"Прокладка клап. крышки", v:400},
+    {i:P.brakecyl,  n:"Гл. тормозной цилиндр",  v:800},
+    {i:P.brakefluid,n:"Тормозная жидкость",     v:1500},
+    {i:P.pads,      n:"Тормозные колодки",      v:3000},
+    {i:P.spare,     n:"Запасное колесо",        v:6000},
+    {i:P.ratchet,   n:"Ключ трещотка",          v:10000},
+    {i:P.piston,    n:"Поршень",                v:16000},
+    {i:P.crank,     n:"Коленвал",               v:25000},
+    {i:P.block,     n:"Блок цилиндров",         v:40000},
+    {i:P.head,      n:"Головка блока",          v:60000},
+    {i:P.v8,        n:"Двигатель V8",           v:90000},
+    {i:P.v12,       n:"Мотор V12 Титан",        v:150000},
+  ],
+  tools: [
+    {i:T.screwdriver,n:"Отвёртка",        v:5},
+    {i:T.hammer,     n:"Молоток",         v:25},
+    {i:T.wrench,     n:"Гаечный ключ",    v:100},
+    {i:T.toolkit,    n:"Набор головок",   v:400},
+    {i:T.impact,     n:"Гайковёрт",       v:1500},
+    {i:T.stand,      n:"Стенд Про",       v:6000},
+    {i:T.diag,       n:"Диагност. центр", v:25000},
+    {i:T.robot,      n:"Робот-механик",   v:100000},
+  ],
+};
+
+const LEVELS = [
+  {need:0,      name:"Новичок гаража",    reward:100},
+  {need:800,    name:"Подмастерье",       reward:300},
+  {need:3000,   name:"Механик",           reward:1000},
+  {need:10000,  name:"Мастер",            reward:3000},
+  {need:30000,  name:"Гуру моторов",      reward:8000},
+  {need:80000,  name:"Легенда СТО",       reward:20000},
+  {need:200000, name:"Император гаражей", reward:50000},
+];
+const COLS = 5, ROWS = 6;
+
+/* ============ СОСТОЯНИЕ ============ */
+let grid = [], money = 0, genCharge = 0, piggy = 0, level = 0, earnedOnLevel = 0;
+const GEN_MAX = 100;
+function genSpeed(){ return (100/3.5) * (1 + level*0.15); }
+
+function save(){
+  try{
+    localStorage.setItem('garageSave6', JSON.stringify({grid, money, genCharge, piggy, level, earnedOnLevel}));
+  }catch(err){}
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem('garageSave6'));
+    if(d && d.grid){ grid=d.grid; money=d.money||0; genCharge=d.genCharge||0;
+      piggy=d.piggy||0; level=d.level||0; earnedOnLevel=d.earnedOnLevel||0; return; }
+  }catch(err){}
+  grid = Array.from({length:ROWS},()=>Array(COLS).fill(null));
+  grid[3][1] = {chain:'parts', tier:0};
+  grid[3][2] = {chain:'parts', tier:0};
+  grid[3][3] = {chain:'tools', tier:0};
+}
+
+/* ============ ЗВУК ============ */
+let audioCtx = null, musicOn = true, musicTimer = null;
+function initAudio(){
+  try{
+    if(audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    startMusic();
+  }catch(err){}
+}
+function startMusic(){
+  if(musicTimer) return;
+  const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 220.0];
+  let i = 0;
+  musicTimer = setInterval(()=>{
+    if(!musicOn || !audioCtx) return;
+    try{
+      playTone(notes[i % notes.length], 1.6, 'sine', 0.05);
+      if(i % 2 === 0) playTone(notes[i % notes.length] / 2, 2.0, 'sine', 0.03);
+    }catch(err){}
+    i++;
+  }, 900);
+}
+function playTone(freq, dur, type, vol){
+  if(!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+function sfxMerge(tier){
+  if(!audioCtx || !musicOn) return;
+  const base = 400 + Math.min(tier,12) * 120;
+  playTone(base, 0.15, 'triangle', 0.15);
+  setTimeout(()=>playTone(base*1.5, 0.2, 'triangle', 0.12), 70);
+  setTimeout(()=>playTone(base*2, 0.25, 'sine', 0.1), 140);
+}
+function sfxLevelUp(){
+  if(!audioCtx || !musicOn) return;
+  [523, 659, 784, 1047].forEach((f,i)=>{
+    setTimeout(()=>playTone(f, 0.4, 'triangle', 0.18), i*140);
+  });
+}
+function sfxCoin(){
+  if(!audioCtx || !musicOn) return;
+  playTone(1200, 0.1, 'square', 0.06);
+  setTimeout(()=>playTone(1600, 0.15, 'square', 0.05), 60);
+}
+document.getElementById('sound-btn').onclick = function(){
+  musicOn = !musicOn;
+  this.textContent = musicOn ? '🔊' : '🔇';
+};
+
+/* ============ ОТРИСОВКА ============ */
+const board = document.getElementById('board');
+function render(){
+  board.innerHTML = '';
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const cell = document.createElement('div');
+    cell.className = 'cell'; cell.dataset.r = r; cell.dataset.c = c;
+    const it = grid[r][c];
+    if(it){
+      const def = CHAINS[it.chain][it.tier];
+      const el = document.createElement('div');
+      el.className = 'item r'+(it.tier+1);
+      el.innerHTML = def.i + '<small>'+def.n+'</small>';
+      cell.appendChild(el);
+    }
+    board.appendChild(cell);
+  }
+  document.getElementById('money').textContent = money;
+  renderLevel();
+}
+function renderLevel(){
+  document.getElementById('lvl-title').textContent =
+    'Уровень '+(level+1)+' — '+LEVELS[level].name;
+  document.getElementById('pig-bar').style.width = piggy+'%';
+}
+
+/* ============ ЭФФЕКТЫ (безопасные) ============ */
+function bumpMoney(){
+  try{
+    const m = document.getElementById('money-box');
+    m.classList.add('bump'); setTimeout(()=>m.classList.remove('bump'),200);
+  }catch(err){}
+}
+function sparks(cellEl, color, count){
+  try{
+    const n = count || 10;
+    const rect = cellEl.getBoundingClientRect();
+    const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+    for(let i=0;i<n;i++){
+      const s = document.createElement('div');
+      s.className = 'spark';
+      s.style.background = color || '#ffd97a';
+      s.style.left = cx+'px'; s.style.top = cy+'px';
+      document.body.appendChild(s);
+      const ang = Math.random()*Math.PI*2, dist = 30+Math.random()*50;
+      if(s.animate){
+        s.animate([
+          {transform:'translate(-50%,-50%) scale(1)', opacity:1},
+          {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px)) scale(0)`, opacity:0}
+        ], {duration:500+Math.random()*300, easing:'ease-out'}).onfinish = ()=>s.remove();
+      } else {
+        s.style.transition = 'transform .6s ease-out, opacity .6s';
+        s.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px) scale(0)`;
+        s.style.opacity = '0';
+        setTimeout(()=>s.remove(), 650);
+      }
+    }
+  }catch(err){}
+}
+function mergeBurst(cellEl){
+  try{
+    const rect = cellEl.getBoundingClientRect();
+    const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+    const flash = document.createElement('div');
+    flash.className = 'flash';
+    flash.style.left = (cx-40)+'px'; flash.style.top = (cy-40)+'px';
+    flash.style.width = '80px'; flash.style.height = '80px';
+    document.body.appendChild(flash);
+    setTimeout(()=>flash.remove(), 450);
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    ring.style.left = (cx-25)+'px'; ring.style.top = (cy-25)+'px';
+    ring.style.width = '50px'; ring.style.height = '50px';
+    document.body.appendChild(ring);
+    setTimeout(()=>ring.remove(), 550);
+  }catch(err){}
+}
+function floatMoney(cellEl, amount){
+  try{
+    const f = document.createElement('div');
+    f.className = 'float-money';
+    f.textContent = '+'+amount+'💰';
+    const rect = cellEl.getBoundingClientRect();
+    f.style.left = rect.left+'px'; f.style.top = rect.top+'px';
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(), 1200);
+  }catch(err){}
+}
+function shakeBoard(){
+  try{
+    board.classList.add('shake'); setTimeout(()=>board.classList.remove('shake'),450);
+  }catch(err){}
+}
+
+/* ============ ЗАРАБОТОК + КОПИЛКА + УРОВНИ ============ */
+function earn(amount, cellEl){
+  money += amount;
+  earnedOnLevel += amount;
+  const need = LEVELS[level].need;
+  const prevNeed = level > 0 ? LEVELS[level-1].need : 0;
+  piggy = Math.min(100, Math.round((earnedOnLevel / Math.max(1, need - prevNeed)) * 100));
+  bumpMoney(); sfxCoin();
+  if(cellEl){ floatMoney(cellEl, amount); }
+  render(); save();
+  if(piggy >= 100){ levelUp(); }
+}
+function levelUp(){
+  try{
+    const pig = document.getElementById('piggy');
+    pig.classList.add('shake'); setTimeout(()=>pig.classList.remove('shake'),600);
+  }catch(err){}
+  const reward = LEVELS[level].reward;
+  money += reward;
+  if(level < LEVELS.length-1) level++;
+  earnedOnLevel = 0; piggy = 0;
+  sfxLevelUp();
+  try{
+    const lu = document.getElementById('levelup');
+    document.getElementById('lu-title').textContent = '🎉 УРОВЕНЬ '+(level+1)+'!';
+    document.getElementById('lu-text').textContent =
+      LEVELS[level].name + ' • Награда: +'+reward+'💰 • Генератор быстрее!';
+    lu.classList.add('show');
+    setTimeout(()=>lu.classList.remove('show'), 2600);
+  }catch(err){}
+  shakeBoard();
+  render(); save();
+}
+
+/* ============ ПЕРЕТАСКИВАНИЕ ============ */
+let drag = null;
+board.addEventListener('pointerdown', e=>{
+  try{
+    e.preventDefault();
+    const cell = e.target.closest('.cell');
+    if(!cell || !cell.querySelector('.item')) return;
+    const r = +cell.dataset.r, c = +cell.dataset.c;
+    const itemEl = cell.querySelector('.item');
+    const rect = itemEl.getBoundingClientRect();
+    drag = {r, c, el:itemEl.cloneNode(true), fromCell:cell, id:e.pointerId};
+    drag.el.classList.add('drag');
+    drag.el.style.left = rect.left+'px'; drag.el.style.top = rect.top+'px';
+    document.body.appendChild(drag.el);
+    itemEl.style.visibility = 'hidden';
+    cell.classList.add('hl');
+  }catch(err){ drag = null; }
+});
+board.addEventListener('pointermove', e=>{
+  if(!drag || e.pointerId !== drag.id) return;
+  e.preventDefault();
+  drag.el.style.left = (e.clientX-28)+'px';
+  drag.el.style.top  = (e.clientY-28)+'px';
+  document.querySelectorAll('.hl').forEach(x=>{ if(x!==drag.fromCell) x.classList.remove('hl'); });
+  const t = cellUnder(e);
+  if(t && t!==drag.fromCell) t.classList.add('hl');
+});
+function endDrag(e){
+  if(!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+  drag.el.remove();
+  document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
+  const target = cellUnder(e);
+  if(target && target !== drag.fromCell){
+    tryMerge(drag.r, drag.c, +target.dataset.r, +target.dataset.c, target);
+  } else render();
+  drag = null;
+}
+board.addEventListener('pointerup', endDrag);
+board.addEventListener('pointercancel', endDrag);
+document.addEventListener('pointerup', (e)=>{ if(drag) endDrag(e); });
+function cellUnder(e){
+  try{
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    return el ? el.closest('.cell') : null;
+  }catch(err){ return null; }
+}
+
+/* ============ СЛИЯНИЕ: ДЕНЬГИ СРАЗУ ============ */
+function tryMerge(r1,c1,r2,c2,targetCell){
+  const a = grid[r1][c1], b = grid[r2][c2];
+  if(!a){ render(); return; }
+  if(!b){ grid[r2][c2]=a; grid[r1][c1]=null; render(); save(); return; }
+  if(a.chain===b.chain && a.tier===b.tier && a.tier < CHAINS[a.chain].length-1){
+    const newTier = a.tier+1;
+    grid[r2][c2] = {chain:a.chain, tier:newTier};
+    grid[r1][c1] = null;
+    const earnAmt = CHAINS[a.chain][newTier].v;
+    earn(earnAmt, targetCell);
+    try{
+      const el = targetCell.querySelector('.item');
+      if(el) el.classList.add('merged');
+    }catch(err){}
+    mergeBurst(targetCell);
+    sparks(targetCell, '#ffd97a', 14);
+    sfxMerge(newTier);
+    if(newTier === CHAINS[a.chain].length-1){
+      shakeBoard();
+      sparks(targetCell, '#ffcc44', 20);
+      showPopup('🏆 '+CHAINS[a.chain][newTier].n+' собран!',
+        'Легендарный предмет! Доход: +💰'+earnAmt+' в копилку!');
+    }
+  } else {
+    const t = grid[r1][c1]; grid[r1][c1]=grid[r2][c2]; grid[r2][c2]=t;
+    render(); save();
+  }
+}
+
+/* ============ ГЕНЕРАТОР ============ */
+setInterval(()=>{
+  if(genCharge < GEN_MAX){
+    genCharge = Math.min(GEN_MAX, genCharge + genSpeed()/5);
+    document.getElementById('gen-bar').style.width = genCharge+'%';
+  }
+}, 200);
+
+function spawn(){
+  if(genCharge < GEN_MAX) return;
+  const empty = [];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(!grid[r][c]) empty.push([r,c]);
+  if(!empty.length){ showPopup('📦 Поле заполнено!','Слейте или продайте предметы, чтобы освободить место.'); return; }
+  const [r,c] = empty[Math.floor(Math.random()*empty.length)];
+  const chain = Math.random()<0.6 ? 'parts' : 'tools';
+  grid[r][c] = {chain, tier:0};
+  genCharge = 0;
+  document.getElementById('gen-bar').style.width = '0%';
+  render(); save();
+  try{
+    const cell = board.children[r*COLS+c];
+    const el = cell.querySelector('.item');
+    if(el) el.classList.add('spawned');
+  }catch(err){}
+}
+document.getElementById('spawn-btn').onclick = spawn;
+
+/* ============ РЕКЛАМА (заглушка под SDK Яндекса) ============ */
+document.getElementById('bonus-btn').onclick = grantBonus;
+function grantBonus(){
+  let placed = 0;
+  for(let r=0;r<ROWS && placed<3;r++) for(let c=0;c<COLS && placed<3;c++){
+    if(!grid[r][c]){ grid[r][c]={chain:'parts',tier:0}; placed++; }
+  }
+  render(); save();
+  showPopup('📺 Награда получена!', placed+' новых деталей выдано!');
+}
+
+/* ============ ПРОДАЖА ============ */
+document.getElementById('sell-btn').onclick = ()=>{
+  let sold = 0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(grid[r][c] && grid[r][c].tier===0){ grid[r][c]=null; sold++; }
+  }
+  if(sold){ render(); save(); showPopup('♻️ Продано', 'Освобождено ячеек: '+sold); }
+};
+
+/* ============ ВСПЛЫВАШКА ============ */
+function showPopup(t,x){
+  document.getElementById('pop-title').textContent = t;
+  document.getElementById('pop-text').textContent = x;
+  document.getElementById('popup').style.display = 'flex';
+}
+function closePopup(){ document.getElementById('popup').style.display='none'; }
+
+/* ============ МЕНЮ ============ */
+document.getElementById('start-btn').onclick = ()=>{
+  initAudio();
+  document.getElementById('menu').classList.add('hidden');
+};
+
+load(); render();
+document.getElementById('gen-bar').style.width = genCharge+'%';
+</script>
+</body>
+</html>
